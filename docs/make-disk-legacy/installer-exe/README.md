@@ -116,3 +116,7 @@ ffprobe.exe/rs-ffmpeg.exe/rs-xorriso.exe/KNOWN_GAPS.txt)・レジストリ登録
   (この開発機には既にopen-barが入っていたため「新規インストール」そのものではなく
   「再インストール/上書き」の確認になった点には留意。まっさらな環境での初回インストールは
   未検証)。検証用の`--test-install`出力フォルダとダウンロードした一時exeは後片付け済み。
+
+## 保管のみ / Archived only (2026-12-03)
+**日本語**: この旧インストーラーは保管用で、ビルドしません。古い `zip` に脆弱性通知が出るため、`Cargo.toml` を `Cargo.toml.archived` に改名し `Cargo.lock` を削除しました(git の履歴から戻せます)。再び使う場合は、先に `zip` を修正版へ更新してください。
+**English**: This old installer is kept for reference and is not built. Because its old `zip` dependency has security advisories, `Cargo.toml` was renamed to `Cargo.toml.archived` and `Cargo.lock` removed (recoverable from git history). Update `zip` to a patched release before using it again.
