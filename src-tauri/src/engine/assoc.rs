@@ -53,7 +53,8 @@ fn parse_value(out: &str, name: &str) -> Option<String> {
 fn exe_name_from_command(cmd: &str) -> Option<String> {
     let c = cmd.trim();
     let path = if let Some(rest) = c.strip_prefix('"') { rest.split('"').next()? } else { c.split(' ').next()? };
-    std::path::Path::new(path).file_name().map(|n| n.to_string_lossy().to_string())
+    // Windows のコマンドは `` 区切り。Linux 上でも同じ結果にする。 / Split on both separators on every OS.
+    path.rsplit(['\\', '/']).next().filter(|n| !n.is_empty()).map(str::to_string)
 }
 
 fn default_value(out: &str) -> Option<String> {
