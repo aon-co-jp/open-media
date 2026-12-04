@@ -319,7 +319,7 @@ mod tests {
             let page_id = doc.add_object(dictionary! {
                 "Type" => "Page",
                 "Parent" => pages_id,
-                "MediaBox" => vec![Object::Integer(0), Object::Integer(0), Object::Real(w as f32), Object::Integer(300)],
+                "MediaBox" => vec![Object::Integer(0), Object::Integer(0), Object::Real(w), Object::Integer(300)],
                 "Contents" => content_id,
             });
             kids.push(Object::Reference(page_id));

@@ -38,7 +38,7 @@ image = { version = "0.25", default-features = false, features = ["png", "jpeg"]
 # PDFの綴じ方向一括変換(2026-09-16新設、ページ順序反転による右綴じ⇄
 # 左綴じ変換)。純Rust実装でネイティブ依存が無く、上のimage crateと
 # 同じ理由でAndroid/iOSクロスコンパイルにも問題無い。
-lopdf = "0.47"
+lopdf = "0.48"
 # AI超解像プラグイン(Real-ESRGAN)のオンデマンド取得・展開(2026-09-19新設)。
 ureq = "3"
 # 音声の帯域拡張(LavaSRのONNX推論、純Rust)とFFT(2026-09-19新設)。

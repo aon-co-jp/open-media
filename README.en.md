@@ -90,3 +90,7 @@ ffmpeg / ffprobe / xorriso are bundled by CI or taken from PATH. See [CLAUDE.md]
 - Detailed make-disk-era records: [`docs/make-disk-legacy/`](docs/make-disk-legacy/)
 
 Resuming on another account: see the "Resume message" at the end of [`PORTING.en.md`](PORTING.en.md) and of [`CLAUDE.en.md`](CLAUDE.en.md).
+
+## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
+**日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。
+**English**: lopdf 0.47→0.48 (`Object::Real` is now f64; one test line changed). Verified on Windows: `cargo test` passes 159 tests (20 ignored).
