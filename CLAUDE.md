@@ -277,3 +277,7 @@ English: Features that use AI/LLMs follow the file above: short context, caps an
 **日本語**: WSL(Ubuntu-24.04)に ffmpeg 6.1.1 を入れて `src-tauri/binaries` に置くとビルドできます。Windows 形式のパスを Linux で解析する処理を直し、`cargo test` は152件成功。**未了**: 依存の監査で脆弱性2件が残っています。依存を一括更新すると `ort` の部分がビルドできなくなるため、個別の更新が必要です。
 
 **English**: On WSL (Ubuntu-24.04), installing ffmpeg 6.1.1 and placing it in `src-tauri/binaries` lets the app build. Fixed parsing of Windows-style paths on Linux; `cargo test` passes 152 tests. **Open**: the audit still reports 2 vulnerabilities; a blanket dependency update breaks the `ort` code, so targeted updates are needed.
+
+## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
+**日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。
+**English**: lopdf 0.47→0.48 (`Object::Real` is now f64; one test line changed). Verified on Windows: `cargo test` passes 159 tests (20 ignored).
