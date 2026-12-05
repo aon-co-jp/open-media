@@ -41,10 +41,10 @@ jobs:
           - platform: "ubuntu-22.04"
             args: ""
           - platform: "windows-latest"
-            args: ""
+            args: "--bundles nsis"
           # Snapdragon (Windows on ARM) build: non-blocking until verified on the runner
           - platform: "windows-11-arm"
-            args: "--target aarch64-pc-windows-msvc"
+            args: "--target aarch64-pc-windows-msvc --bundles nsis"
 
     runs-on: ${{ matrix.platform }}
     continue-on-error: ${{ matrix.platform == 'windows-11-arm' }}
