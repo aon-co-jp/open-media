@@ -28,7 +28,7 @@ if out.exists():
             p.unlink()
 out.mkdir(parents=True, exist_ok=True)
 
-for name in ("main.js", "ux.js", "styles.css"):
+for name in ("main.js", "ux.js", "editor.js", "editor-visual.js", "styles.css"):
     shutil.copy2(src / name, out / name)
 shutil.copytree(src / "fonts", out / "fonts")
 shutil.copy2(stub, out / "demo-stub.js")

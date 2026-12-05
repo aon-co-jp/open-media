@@ -285,3 +285,50 @@ select, input[type="text"], input:not([type]) { max-width: 100%; box-sizing: bor
 label { max-width: 100%; }
 /* 隠れている説明文(スマホ等で使えない機能)の「詳細」ボタンも隠す */
 p.hint[style*="display: none"] + button.more { display: none; }
+
+/* 動画編集タブ */
+.row-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin: 0.5rem 0; }
+.row-wrap input[type="number"] { width: 5em; }
+#ed-clips, #ed-titles { list-style: none; padding: 0; }
+.ed-clip { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.35rem; border: 1px solid transparent; border-radius: 6px; }
+.ed-clip.selected { border-color: #4a8cff; background: rgba(74, 140, 255, 0.12); }
+.ed-clip .ed-name { flex: 1 1 12em; text-align: left; overflow-wrap: anywhere; }
+#ed-video { width: 100%; max-height: 360px; background: #000; }
+#ed-progress { width: 100%; }
+#ed-status { overflow-wrap: anywhere; white-space: pre-wrap; }
+#ed-frame, #ed-check { width: 100%; max-height: 360px; object-fit: contain; background: #000; }
+#ed-frame { aspect-ratio: 16 / 9; }
+#ed-video[hidden], #ed-frame[hidden], #ed-check[hidden], #ed-wave-box[hidden] { display: none; }
+#ed-seek { width: 100%; }
+#ed-l-prediction { white-space: pre-wrap; overflow-wrap: anywhere; }
+#ed-strip { display: flex; gap: 2px; overflow-x: auto; }
+#ed-strip button { flex: 1 0 68px; padding: 0; min-height: 44px; font-size: 0.7em; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+#ed-strip img { width: 100%; display: block; }
+#ed-wave-box { position: relative; margin-top: 4px; background: rgba(128, 128, 128, 0.12); cursor: pointer; }
+#ed-wave { width: 100%; height: 60px; display: block; }
+#ed-wave-range, #ed-wave-pos { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+#ed-wave-range { background: rgba(74, 140, 255, 0.2); }
+#ed-wave-pos { width: 2px; background: #e33; }
+#ed-stage { position: relative; width: 100%; margin: 0 auto; background: #000; overflow: hidden; }
+#ed-stage #ed-exact { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+#ed-stage #ed-exact[hidden] { display: none; }
+#ed-stage #ed-video, #ed-stage #ed-frame { position: absolute; object-fit: contain; max-height: none; aspect-ratio: auto; }
+#ed-overlay { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+#ed-tl { position: relative; height: 46px; margin: 0 8px; background: rgba(128, 128, 128, 0.2); cursor: crosshair; touch-action: none; user-select: none; }
+#tl-range, #tl-sel { position: absolute; top: 0; bottom: 0; pointer-events: none; }
+#tl-range { background: rgba(74, 140, 255, 0.35); }
+#tl-sel { background: rgba(230, 60, 60, 0.45); }
+.tl-handle { position: absolute; top: -3px; bottom: -3px; width: 12px; margin-left: -6px; background: #1e6fe0; border-radius: 3px; cursor: ew-resize; }
+.tl-handle.sel { background: #d33; top: 8px; bottom: 8px; }
+/* 線は操作を素通りさせ(開始・終了のつまみと重なっても掴める)、上の頭だけを掴めるようにする */
+#tl-play { position: absolute; top: -6px; bottom: -6px; width: 2px; margin-left: -1px; background: #f80; pointer-events: none; }
+#tl-play::before { content: ""; position: absolute; top: -4px; left: -6px; width: 14px; height: 12px; background: #f80; border-radius: 3px; pointer-events: auto; cursor: ew-resize; }
+.tl-handle[hidden], #tl-sel[hidden], #tl-play[hidden] { display: none; }
+#ed-ruler { display: flex; justify-content: space-between; font-size: 0.75em; margin: 4px 0; }
+#ed-titles input { margin-left: 0.2em; }
+#ed-frames { display: flex; gap: 2px; overflow-x: auto; min-height: 20px; }
+#ed-frames[hidden] { display: none; }
+#ed-frames button { flex: 1 1 0; min-width: 72px; padding: 2px; display: flex; flex-direction: column; align-items: center; font-size: 0.7em; border: 2px solid transparent; }
+#ed-frames button.now { border-color: #f80; }
+#ed-frames button.unused img { opacity: 0.35; }
+#ed-frames img { width: 100%; display: block; }

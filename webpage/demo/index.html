@@ -601,6 +601,160 @@
         <p class="hint">分割されるのは、ソース一覧の先頭にある音声・動画ファイル1本だけです。個数は0(分割しない)または2以上です。1は「分けない」と同じなので飛ばし、▲▼で0と2の間を移動します。「大きさで分ける」で、ファイル全体が指定サイズ以下のときも分割されません。 / Only the first audio/video file in the source list is split. The count is 0 (no split) or 2 and up; 1 would mean the same as not splitting, so the arrows skip it (0 ↔ 2). With "by size", a file already at or below the size is not split either.</p>
       </section>
 
+      <section id="editor-section">
+        <h2>9. 動画編集 / Video editor</h2>
+        <p class="hint">動画を並べて、切り出し・分割・速度・回転・色の調整・つなぎ効果・テロップ・BGMを加え、1本の動画に書き出します。元のファイルは変更しません。 / Arrange videos, trim, split, change speed, rotate, adjust colors, add transitions, titles and music, then export one video. Source files are never modified.</p>
+        <p id="ed-android" hidden>Android版では、動画編集はまだ使えません(編集に使うffmpegを同梱していないため)。Windows版などをお使いください。 / Video editing is not available on Android yet (ffmpeg is not bundled).</p>
+        <div class="row-wrap">
+          <button type="button" id="ed-add">動画を追加... / Add videos...</button>
+          <button type="button" id="ed-clear">全部消去 / Clear</button>
+        </div>
+        <ul id="ed-clips"></ul>
+        <p id="ed-total"></p>
+        <div id="ed-panel" hidden>
+          <svg width="0" height="0" aria-hidden="true" style="position:absolute"><filter id="ed-eq" color-interpolation-filters="sRGB"><feColorMatrix id="ed-eq-yuv" type="matrix" /><feComponentTransfer><feFuncR type="table" tableValues="0 1" /><feFuncG type="table" tableValues="0 1" /><feFuncB type="table" tableValues="0 1" /></feComponentTransfer><feColorMatrix id="ed-eq-rgb" type="matrix" /></filter></svg>
+          <div id="ed-stage">
+            <video id="ed-video" preload="metadata" playsinline></video>
+            <img id="ed-frame" alt="現在の位置の静止画 / Frame at the current position" hidden />
+            <video id="ed-exact" muted preload="auto" playsinline hidden aria-hidden="true"></video>
+            <canvas id="ed-overlay" aria-label="クリックで再生・停止、テロップはドラッグで移動 / Click to play or pause; drag titles to move them"></canvas>
+          </div>
+          <div class="row-wrap">
+            <button type="button" id="ed-playpause">▶ / ❚❚ 再生・停止 / Play, pause</button>
+            <button type="button" id="ed-play-all">▶ 編集結果を通して見る / Watch the edit</button>
+            <label><input type="checkbox" id="ed-mute" /> 消音 / Mute</label>
+            <label><input type="checkbox" id="ed-exact-on" checked /> 停止中は書き出しと同じ色に直す / Exact colour when paused</label>
+            <span id="ed-exact-state" aria-live="polite"></span>
+            <label>拡大 / Zoom <select id="ed-zoom"><option value="0">全体 / All</option><option value="60">60秒 / s</option><option value="10">10秒 / s</option><option value="2">2秒 / s</option></select></label>
+          </div>
+          <div id="ed-tl" tabindex="0" aria-label="タイムライン / Timeline">
+            <div id="tl-range"></div><div id="tl-sel" hidden></div>
+            <div id="tl-start" class="tl-handle" title="開始 / Start"></div><div id="tl-end" class="tl-handle" title="終了 / End"></div>
+            <div id="tl-sel-from" class="tl-handle sel" hidden></div><div id="tl-sel-to" class="tl-handle sel" hidden></div>
+            <div id="tl-play" title="再生位置 / Playhead"></div>
+          </div>
+          <div id="ed-ruler"></div>
+          <div class="row-wrap">
+            <label><input type="checkbox" id="ed-frames-on" checked /> 前後のコマを静止画で並べる / Show surrounding frames</label>
+            <button type="button" id="ed-still">この静止画を保存... / Save this frame...</button>
+          </div>
+          <div id="ed-frames" aria-label="前後のコマ(クリックで移動) / Surrounding frames (click to jump)"></div>
+          <p class="hint">マウス: 青いつまみを引くと開始・終了、何もない所を横に引くとカットする区間(赤)、クリックで移動、ホイールで1コマ送り(Shiftで1秒)。キー(タイムラインを選んで): ←→ コマ送り、I 開始、O 終了、スペース 再生。時刻の入力欄では↑↓で1コマずつ変えられます。映像の上のテロップはドラッグで移動できます。 / Mouse: drag the blue handles for start and end, drag across empty space to mark a section to cut (red), click to jump, wheel to step frames (Shift: seconds). Keys (with the timeline focused): arrows step, I start, O end, space play. In time fields, up/down changes by one frame. Drag titles on the video to move them.</p>
+          <input id="ed-seek" type="range" min="0" max="1" step="0.01" value="0" aria-label="再生位置 / Position" />
+          <div id="ed-strip" aria-label="サムネイル(クリックで移動) / Thumbnails (click to jump)"></div>
+          <div id="ed-wave-box" hidden><img id="ed-wave" alt="音の波形(クリックで移動) / Waveform (click to jump)" /><div id="ed-wave-range"></div><div id="ed-wave-pos"></div></div>
+          <div class="row-wrap">
+            <span>位置 / Position: <b id="ed-time">0:00.00</b></span>
+            <input id="ed-goto" type="text" size="9" placeholder="1:23.45" aria-label="移動先の時刻 / Go to time" />
+            <button type="button" id="ed-goto-btn">移動 / Go</button>
+            <button type="button" data-step="-10">-10秒</button>
+            <button type="button" data-step="-1">-1秒</button>
+            <button type="button" data-frame="-1">◀ 1コマ / frame</button>
+            <button type="button" data-frame="1">1コマ / frame ▶</button>
+            <button type="button" data-step="1">+1秒</button>
+            <button type="button" data-step="10">+10秒</button>
+            <button type="button" data-key="-1" title="再圧縮なしのカットで開始にできる位置 / Positions a lossless cut can start at">⏮ キーフレーム / Keyframe</button>
+            <button type="button" data-key="1" title="再圧縮なしのカットで開始にできる位置 / Positions a lossless cut can start at">キーフレーム / Keyframe ⏭</button>
+          </div>
+          <div class="row-wrap">
+            <button type="button" id="ed-set-start">ここを開始に / Set start</button>
+            <button type="button" id="ed-set-end">ここを終了に / Set end</button>
+            <button type="button" id="ed-split">ここで分割 / Split here</button>
+          </div>
+          <div class="row-wrap">
+            <label>削除する区間 / Remove from <input id="ed-cut-from" type="text" size="9" /></label>
+            <button type="button" id="ed-cut-from-here">ここから / From here</button>
+            <label>〜 to <input id="ed-cut-to" type="text" size="9" /></label>
+            <button type="button" id="ed-cut-to-here">ここまで / To here</button>
+            <button type="button" id="ed-cut">✂ この区間をカット / Cut out</button>
+            <button type="button" id="ed-undo" disabled>↶ 元に戻す / Undo</button>
+          </div>
+          <div class="row-wrap">
+            <span>確認(必要な部分だけ) / Check only what you need:</span>
+            <button type="button" id="ed-play-head">▶ 開始から3秒 / First 3 s</button>
+            <button type="button" id="ed-play-tail">▶ 終了前の3秒 / Last 3 s</button>
+            <button type="button" id="ed-play-join">▶ 次とのつなぎ目 / Join with next</button>
+            <button type="button" id="ed-play-range">▶ 選んだ範囲 / Whole range</button>
+          </div>
+          <video id="ed-check" controls hidden></video>
+          <div class="row-wrap">
+            <label>開始 / Start <input id="ed-start" type="text" size="9" /></label>
+            <label>終了 / End <input id="ed-end" type="text" size="9" /></label>
+            <label>速度 / Speed <input id="ed-speed" type="number" min="0.25" max="4" step="0.25" /></label>
+            <label>音量(0=消音) / Volume <input id="ed-volume" type="number" min="0" max="2" step="0.1" /></label>
+            <label>回転 / Rotate <select id="ed-rotate"><option value="0" selected>0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select></label>
+            <label><input id="ed-flip" type="checkbox" /> 左右反転 / Mirror</label>
+            <label>明るさ / Brightness <input id="ed-brightness" type="number" min="-0.5" max="0.5" step="0.05" /></label>
+            <label>コントラスト / Contrast <input id="ed-contrast" type="number" min="0.5" max="2" step="0.1" /></label>
+            <label>彩度 / Saturation <input id="ed-saturation" type="number" min="0" max="3" step="0.1" /></label>
+          </div>
+          <p class="hint">全体を再生しなくても編集できます。サムネイル・波形・位置のつまみ・コマ送り・時刻の入力で切る位置を決め、「確認」で必要な数秒だけを再生します。上のプレビューは元の映像です(回転・色などは「次とのつなぎ目」の確認と書き出した動画に反映されます。テロップは書き出した動画だけ)。 / You can edit without playing the whole video: pick cut points with thumbnails, waveform, slider, frame steps or typed times, then play just the few seconds you want to check. The preview above shows the source; rotation and colors appear in the join check and the exported video, titles only in the exported video.</p>
+        </div>
+
+        <h3>テロップ / Titles</h3>
+        <div class="row-wrap">
+          <textarea id="ed-title-text" rows="2" cols="30" placeholder="テロップの文字 / Title text"></textarea>
+          <label>開始 / From <input id="ed-title-start" type="text" size="7" value="0:00" /></label>
+          <label>終了 / To <input id="ed-title-end" type="text" size="7" value="0:05" /></label>
+          <label>位置 / Position <select id="ed-title-pos"><option value="top">上 / Top</option><option value="middle">中央 / Middle</option><option value="bottom" selected>下 / Bottom</option></select></label>
+          <label>大きさ(高さの%) / Size <input id="ed-title-size" type="number" min="2" max="30" value="7" /></label>
+          <label>色 / Color <input id="ed-title-color" type="color" value="#ffffff" /></label>
+          <button type="button" id="ed-title-add">テロップを追加 / Add title</button>
+        </div>
+        <ul id="ed-titles"></ul>
+        <p class="hint">時刻は完成した動画の上の時刻です。 / Times refer to the finished video.</p>
+
+        <h3>BGM・仕上げ・書き出し / Music, finishing, export</h3>
+        <div class="row-wrap">
+          <button type="button" id="ed-bgm-pick">BGMを選ぶ... / Pick music...</button>
+          <span id="ed-bgm-name"></span>
+          <button type="button" id="ed-bgm-remove">BGMを外す / Remove</button>
+          <label>BGM音量 / Music volume <input id="ed-bgm-volume" type="number" min="0" max="2" step="0.1" value="0.5" /></label>
+        </div>
+        <div class="row-wrap">
+          <label>つなぎ(クロスフェード秒) / Crossfade <input id="ed-transition" type="number" min="0" max="5" step="0.5" value="0" /></label>
+          <label>フェードイン秒 / Fade in <input id="ed-fade-in" type="number" min="0" max="10" step="0.5" value="0" /></label>
+          <label>フェードアウト秒 / Fade out <input id="ed-fade-out" type="number" min="0" max="10" step="0.5" value="0" /></label>
+          <label>解像度 / Size <select id="ed-size"><option value="source" selected>最初のクリップと同じ / Same as first</option><option value="1280x720">HD 1280x720</option><option value="1920x1080">Full HD 1920x1080</option><option value="3840x2160">4K 3840x2160</option><option value="1080x1920">縦 / Vertical 1080x1920</option></select></label>
+          <label>fps <select id="ed-fps"><option value="source" selected>最初のクリップと同じ / Same as first</option><option value="24">24</option><option value="30">30</option><option value="60">60</option></select></label>
+          <label>画質 / Quality <select id="ed-quality"><option value="18">高画質 / High</option><option value="21" selected>標準 / Standard</option><option value="27">小さいファイル / Small file</option></select></label>
+        </div>
+        <div class="row-wrap">
+          <button type="button" id="ed-export" class="primary">動画を書き出す / Export video</button>
+          <button type="button" id="ed-cancel" disabled>中止 / Cancel</button>
+        </div>
+        <h3>再圧縮なしでカット(画質・音質そのまま) / Lossless cut (no re-encoding)</h3>
+        <div class="row-wrap">
+          <label><input type="checkbox" id="ed-l-merge" checked /> 全クリップを1本につなげる / Join all clips into one file</label>
+          <label><input type="checkbox" id="ed-l-exact" checked /> 開始・終了をコマ単位でぴったり合わせる(境目だけ作り直す) / Frame-exact start and end (re-encode the edges only)</label>
+          <button type="button" id="ed-l-predict">書き出し前に予測する / Predict</button>
+          <button type="button" id="ed-l-export">カットを書き出す / Export the cut</button>
+        </div>
+        <p id="ed-l-prediction" role="status"></p>
+        <p class="hint"><b>ぴったり合わせる(既定)</b>: 指定どおりの最初と最後のコマで切ります。キーフレームに合わない端の数コマ〜数秒だけを高画質で作り直し(その部分は完全な無劣化ではありません)、残りは無変換でコピーします。音声は作り直さず、精度は約0.02秒です。H.264・一定フレームレートの動画(MP4 / MOV / M4V / MKVで出力)が対象で、書き出し後にコマ数を数えて確認します。予測は、切る位置を計算し、このPC(open-cpuで命令セットを確認)で試しに数十コマ作って時間を見積もります。方式の提案は aruaru-llm が動いていれば尋ね、無ければ規則で出します。<br />Frame-exact (default): cuts on exactly the first and last frames you chose. Only the edge frames that do not fall on keyframes are re-created in high quality (those are not strictly lossless); the rest is copied. Audio is copied, accurate to about 0.02 s. For H.264 constant-frame-rate video (output MP4 / MOV / M4V / MKV); frames are counted after export. Prediction computes the cut positions and times a short test encode on this PC (CPU features via open-cpu). The suggested method comes from aruaru-llm when it is running, otherwise from a rule.<br />
+          <b>チェックを外した場合(完全な再圧縮なし)</b>: 次の制限があります。 / With the box cleared (strictly no re-encoding), these limits apply:</p>
+        <p class="hint">映像と音声を作り直さずに切り出すので、劣化がなく高速です。<b>開始は直前のキーフレーム</b>になり(指定より数秒手前になることがあります)、終了は指定より数コマ手前になることがあります。実際の位置は書き出し後に表示します。開始を正確にしたいときは「⏮ / ⏭ キーフレーム」で位置を選んでください。出力は元と同じ形式(MP4などは MKV も可)。速度・音量・回転・色・クロスフェード・フェード・テロップ・BGM は使えません。つなげるには同じ形式の動画が必要で、TS・MPEGはつなげません。境目の音声はわずかにずれることがあります。 / Cuts without re-creating video or audio: fast and no quality loss. <b>The start moves back to the previous keyframe</b> (possibly several seconds) and the end may stop a few frames early; the actual positions are shown afterwards. Use the keyframe buttons to pick exact starts. Output keeps the source format (MKV also allowed for MP4 and the like). Speed, volume, rotation, colors, crossfade, fades, titles and music cannot be used. Joining needs videos of the same format; TS and MPEG cannot be joined. Audio at a join may shift slightly.</p>
+
+        <h3>音声だけを抜き出す / Extract the audio only</h3>
+        <div class="row-wrap">
+          <label>形式 / Format <select id="ed-a-format">
+            <option value="mp3">MP3</option>
+            <option value="wav">WAV</option>
+            <option value="flac" selected>FLAC</option>
+            <option value="alac">ALAC (M4A)</option>
+            <option value="aac">AAC (M4A)</option>
+            <option value="opus">Opus</option>
+          </select></label>
+          <label>サンプルレート / Sample rate <select id="ed-a-rate"></select></label>
+          <label id="ed-a-depth-box">ビット深度 / Bit depth <select id="ed-a-depth"></select></label>
+          <label id="ed-a-kbps-box">ビットレート / Bitrate <select id="ed-a-kbps"></select></label>
+          <button type="button" id="ed-a-export">音声を書き出す / Export audio</button>
+        </div>
+        <p class="hint">カット・速度・音量・クロスフェード・フェード・BGMを反映した音声を、ステレオで書き出します。ハイレゾ(96kHz以上・24bit以上)はWAV・FLAC・ALACで選べます。MP3は48kHzまでです。元の音より高いレートを選んでも、元に無い情報は増えません。 / Exports the edited audio (cuts, speed, volume, crossfades, fades, music) in stereo. Hi-res (96 kHz and up, 24-bit and up) is available for WAV, FLAC and ALAC. MP3 stops at 48 kHz. Choosing a higher rate than the source does not add information.</p>
+        <progress id="ed-progress" max="1" value="0" hidden></progress>
+        <p id="ed-status" role="status"></p>
+      </section>
+
       <section>
         <button id="run-btn" class="primary">実行</button>
         <pre id="log"></pre>
@@ -608,6 +762,7 @@
     </main>
     <script src="demo-stub.js"></script>
     <script type="module" src="main.js"></script>
+    <script type="module" src="editor.js"></script>
     <script type="module" src="ux.js"></script>
   </body>
 </html>

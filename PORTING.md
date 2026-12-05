@@ -280,6 +280,24 @@ npm run tauri build -- --bundles nsis                # インストーラーを�
 
 **English**: On WSL (Ubuntu-24.04), installing ffmpeg 6.1.1 and placing it in `src-tauri/binaries` lets the app build. Fixed parsing of Windows-style paths on Linux; `cargo test` passes 152 tests. **Open**: the audit still reports 2 vulnerabilities; a blanket dependency update breaks the `ort` code, so targeted updates are needed.
 
+## 2026-12-04 動画編集タブの追加(再開メモ)
+追加: `src-tauri/src/engine/editor.rs`・`src/editor.js`・「編集」タブ。確認: `editor::` の試験4件(本物の ffmpeg を含む)成功、Windows のデバッグ版アプリで追加・分割・切り出し・速度・回転・テロップ・BGM・書き出し・中止を確認。全試験は162件中161件成功で、`probe_actually_executes_a_real_sidecar_binary_when_one_is_bundled` が1回失敗し、単独の再実行では成功。未了: リリース、Linux / macOS / Android の確認、インストーラー版での確認、紹介ページのデモへの反映確認。`scripts/sync-doc-versions.sh --check` は今回の変更前の README でも不一致になります(タグを打つ前に要確認)。
+
+## 2026-12-04 追記: 再生せずに編集・音声の抜き出し
+追加の命令: `editor_export_audio`・`editor_frames`・`editor_waveform`・`editor_preview`。確認: 全試験163件成功(実機用22件は対象外)、`editor::` は実機用を含め6件成功(全音声形式を ffprobe で確認)。Windows のデバッグ版で、10分の動画のカット・つなぎ目の確認・AVIの静止画表示・FLAC 192kHz/24bit、WAV 32bit、MP3 の抜き出しを確認。音は聞いていません。未了: リリース、Linux / macOS / Android、インストーラー版。
+
+## 2026-12-04 追記: 再圧縮なしのカット
+追加: `src-tauri/src/engine/lossless.rs`(命令 `editor_export_lossless`・`editor_keyframes`)。見つけて直した点: MKVで1つ前のキーフレームから切り出される、終了直後に余分なコマと欠けが出る、TSの先頭読み取り。確認: `lossless::` 3件(本物のffmpegを含む)成功、Windows デバッグ版アプリで MP4・MKV を確認。未了: カメラや配信の実素材(可変フレームレート、オープンGOP、HEVC)、AVI / WebM、Linux / macOS / Android、インストーラー版、リリース。
+
+## 2026-12-05 追記: コマ単位のカットと予測
+追加: `src-tauri/src/engine/smartcut.rs`(命令 `editor_export_smart`・`editor_predict`)。確認: 合成素材(MP4 / MKV、Bフレームあり・なし)6通りで287コマが指定どおり(全コマを画素で照合)。Windows デバッグ版アプリで予測と書き出し(1209コマ、復号エラーなし、WebViewで再生)。aruaru-llm は起動していない状態で、規則による提案だけを確認(LLM経路は未確認)。未了: 実際のカメラ素材、HEVC・可変フレームレート(対象外)、他OS、インストーラー版、リリース。気づき: `engine/ai_playback.rs` は旧REST `/v1/generate-qwen` を呼んだままです(未修正)。
+
+## 2026-12-05 追記: マウスと数字で見ながら編集
+追加: `src/editor-visual.js`、命令 `editor_save_still`。Windows デバッグ版で実際のマウス入力により確認: 開始・終了のドラッグ、区間の指定とカット、再生位置のドラッグ、ホイール・矢印キー、コマ一覧のクリック、テロップのドラッグ(書き出した動画でも同じ位置)、静止画保存、カット後の通し再生。未了: タッチ操作の実機、AVIなど静止画表示の形式でのマウス試験、通し再生は直接再生できる形式のみ、他OS、インストーラー版、リリース。
+
+## 2026-12-05 追記: 色の自動補正・AVIの通し再生・各環境の確認
+追加の命令: `editor_exact_frame`(停止中の映像を書き出しと同じ処理の短い動画に置き換え)、`editor_proxy`(直接再生できない形式の10秒区間)。再生中の色は、ffmpegの`eq`と同じ計算のSVG行列2段(間に恒等の`feComponentTransfer`を挟む。無いと値の頭打ちが起きない)。書き出しの1コマとの画面上の平均差(0〜255): 720p 弱い補正 4.2→1.3、強い補正 10.6→2.6、SD 弱い 7.7→3.4、SD 強い 21.5→17.7(SDの強い補正は再生中の差が大きく、停止すれば一致)。色の指定が無いHD素材は、静止画と代わりの映像で709を指定。35秒のAVIを区切りをまたいで通し再生し(区切りで約0.5秒の遅れ)、マウス操作(開始・終了・区間・カット・コマ送り・コマ一覧・テロップ・全体再生)を確認。タッチはWindowsアプリへの模擬入力で確認(実機の指ではない)。Android実機(Android 15)はローカルビルドが起動直後に落ちたためスクリプトを修正(`WRY_ANDROID_*`の指定)、起動と案内表示を確認し、試験後にアンインストール。Android版はffmpeg未同梱で編集不可。`build.rs`は`../src`の変更で作り直すようにした。macOSとWindowsインストーラーは`.github/workflows/editor-check.yml`で確認。利用者PCの既存インストールには触っていない。Linux(WSL Ubuntu-24.04、ffmpeg 6.1.1)では最初に3件失敗した。BGMを混ぜた音声の抜き出しが途中で終わる不具合(`amix=duration=first`)を直し、MKVをつなぐ一覧に部品の長さを書き、残りはMKVの開始が約0.02秒ずれることを踏まえて試験の指定時刻を直した。修正後は `editor::`・`lossless::`・`smartcut::` の12件が Windows と Linux の両方で成功。未了: リリース、SDを拡大して書き出すと色の規格の扱いで見え方が変わる可能性(未調査)、`engine/ai_playback.rs`の旧REST。
+
 ## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
 **日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。
 **English**: lopdf 0.47→0.48 (`Object::Real` is now f64; one test line changed). Verified on Windows: `cargo test` passes 159 tests (20 ignored).

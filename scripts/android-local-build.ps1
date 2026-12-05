@@ -21,6 +21,13 @@ $env:CC_aarch64_linux_android = "$ndk\aarch64-linux-android24-clang.cmd"
 $env:AR_aarch64_linux_android = "$ndk\llvm-ar.exe"
 $env:CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER = "$ndk\aarch64-linux-android24-clang.cmd"
 
+# Kotlin側の橋渡しコード(generated/)は、公式のtauri CLIと同じ指定を渡すと依存の版に合わせて作り直される。
+# 指定しないと古いコードが残り、起動直後に UnsatisfiedLinkError で落ちる(2026-12-05に実機で確認)。
+$env:WRY_ANDROID_PACKAGE = "jp.co.aon.make_disk"
+$env:WRY_ANDROID_LIBRARY = "make_disk_lib"
+$env:WRY_ANDROID_KOTLIN_FILES_OUT_DIR = "$repo\src-tauri\gen\android\app\src\main\java\jp\co\aon\make_disk\generated"
+New-Item -ItemType Directory -Force $env:WRY_ANDROID_KOTLIN_FILES_OUT_DIR | Out-Null
+
 Set-Location "$repo\src-tauri"
 # フロントエンド(src/)はRustの中へ埋め込まれる。画面だけを変えた場合も、Rustの再ビルドが走るよう更新日時を進める。
 # The frontend is embedded into the Rust library; bump mtimes so a frontend-only change triggers a rebuild.

@@ -62,6 +62,17 @@ CD / DVD / Blu-ray の書き込み・音声/動画の変換・ISO作成(make-dis
 - **映像+別音声の組み合わせ**(例: MP4動画 + DSD音声)。音声を時間の基準に映像を追従させ、`.obar.json` で保存できます。
 - **MQA**: 判別のみ。復号は行いません(MQA対応DACへはモードAで素通し)。
 
+### 動画編集 — 「編集 / Edit」タブ(未リリース、次の版から)
+- 動画を並べて、切り出し・分割・並べ替え・複製、速度(0.25〜4倍)、音量、回転・左右反転、明るさ・コントラスト・彩度を調整し、1本の MP4 / MKV / MOV(H.264 / AAC)に書き出します。
+- クロスフェード、フェードイン/アウト、日本語テロップ、BGM。進捗表示と中止ができます。元のファイルは変更しません。
+- **全部を再生せずに編集**: サムネイルの帯・音の波形・位置のつまみ・コマ送り・時刻の入力で切る位置を決め、区間のカットと「元に戻す」ができます。確認は開始の3秒・終了前の3秒・次とのつなぎ目だけを再生できます。AVIなど画面で直接再生できない形式は、停止中は静止画で表示し、再生するときは10秒ずつの軽い代わりの映像を作って通して流します(全体は変換しません。区切りで一瞬止まることがあります)。
+- **映像や静止画を見ながら、マウスと数字で編集**: タイムラインの青いつまみで開始・終了、横に引いてカット区間、ホイールや矢印キーでコマ送り。再生位置の前後のコマを静止画で並べ、保存もできます。回転・反転・色はその場で映像に表示し、停止すると約1秒で書き出しと同じ処理の1コマに自動で置き換えます(再生中の色は計算による近似)、テロップは映像の上でドラッグ、位置・大きさ・時刻は数字でも指定できます。「編集結果を通して見る」でカット後を続けて再生します。
+- **コマ単位でぴったり合わせるカット**(既定): 指定どおりの最初と最後のコマで切ります。キーフレームに合わない端だけを H.264 で作り直し(その部分は完全な無劣化ではありません)、残りは無変換コピー。音声はコピーで精度は約0.02秒。H.264・一定フレームレートが対象。書き出し前に、切る位置・作り直すコマ数・予想時間(open-cpuでCPUを確認し、試しに作って計測)・方式の提案(aruaru-llm、無ければ規則)を表示できます。位置は計算で決め、LLMの答えでは変わりません。
+- **再圧縮なしのカット**(LosslessCut と同じ考え方、コードは独自): 画質・音質を変えずに高速で切り出し、分けて保存するか1本につなげます。開始は直前のキーフレームになり、終了は指定より数コマ手前になることがあります(実際の位置を表示)。MP4 / MOV / MKV / TS で、取り出した映像・音声のパケットが元と一致することを合成素材で確認しました。TS・MPEG はつなげません。速度などの効果は併用できません。
+- **音声だけの抜き出し**: MP3 / WAV / FLAC / ALAC / AAC / Opus。ハイレゾは WAV(384kHz・32bitまで)、FLAC(384kHz・24bitまで)、ALAC(192kHz・24bitまで)。MP3は48kHzまで。ステレオで出力します。元より高いレートにしても情報は増えません。
+- 制限: 映像の重ね合わせ(ピクチャーインピクチャー)や静止画の追加はありません。上のプレビューは元の映像です。クリップは60本、テロップは30件まで。
+- 確認した範囲(2026-12-05): Windows のデバッグ版アプリで、実際のマウス入力とタッチの模擬入力を含めて確認。Linux(WSL)は本物の ffmpeg を使う試験が成功(画面の操作は未確認)。Android 実機は起動と「使えません」の案内だけを確認(Android版は ffmpeg を同梱していないため、編集は使えません)。タッチの実機での編集、インストーラー版の利用者PCでの確認は未実施です。
+
 ## 現状と既知の制限(正直な開示)
 
 - **音楽CDの再生は実機で確認済み**(Windows。トラックの読み取り→排他モード+アップサンプル 44.1→352.8 kHz+32bit、音切れ0)。**DVD / Blu-rayの実ディスクでの再生は未確認**です(変換処理は合成データで確認)。
@@ -216,9 +227,9 @@ ffmpeg / ffprobe / xorriso は同梱(CI)またはPATH上のものを使います
 **English**: In every repository, **verify what is unverified, do what is not yet done, and finish what is unfinished** automatically, without asking. Even features that look rarely used, or work that means **a large rewrite from scratch, are developed, tested and debugged to the end** (no substituting another approach, no postponing). Method: research (English and Japanese search plus GitHub) -> design -> implement -> verify on real devices or data -> fix causes and retest on failure -> update README, CLAUDE, PORTING and POLICY in Japanese and English -> push. Write "done" only for what was measured, and say "unverified" honestly for the rest. Exceptions that still need confirmation: irreversible deletions, publishing secrets, anything needing the owner's authentication, payment or real-device actions, and changes to the user's system settings.
 ## 2026-12-03 Linux での試験 / Tests on Linux
 
-**日本語**: WSL(Ubuntu-24.04)に ffmpeg 6.1.1 を入れて `src-tauri/binaries` に置くとビルドできます。Windows 形式のパスを Linux で解析する処理を直し、`cargo test` は152件成功。**未了**: 依存の監査で脆弱性2件が残っています。依存を一括更新すると `ort` の部分がビルドできなくなるため、個別の更新が必要です。
+**日本語**: WSL(Ubuntu-24.04)に ffmpeg 6.1 系を入れて `src-tauri/binaries` に置くとビルドできます。Windows 形式のパスを Linux で解析する処理を直し、`cargo test` は152件成功。**未了**: 依存の監査で脆弱性2件が残っています。依存を一括更新すると `ort` の部分がビルドできなくなるため、個別の更新が必要です。
 
-**English**: On WSL (Ubuntu-24.04), installing ffmpeg 6.1.1 and placing it in `src-tauri/binaries` lets the app build. Fixed parsing of Windows-style paths on Linux; `cargo test` passes 152 tests. **Open**: the audit still reports 2 vulnerabilities; a blanket dependency update breaks the `ort` code, so targeted updates are needed.
+**English**: On WSL (Ubuntu-24.04), installing ffmpeg 6.1 and placing it in `src-tauri/binaries` lets the app build. Fixed parsing of Windows-style paths on Linux; `cargo test` passes 152 tests. **Open**: the audit still reports 2 vulnerabilities; a blanket dependency update breaks the `ort` code, so targeted updates are needed.
 
 ## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
 **日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。

@@ -32,6 +32,84 @@ async fn convert_media(job: ConvertJob) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || convert::run_convert(&job)).await.map_err(|e| e.to_string())?
 }
 
+/// 動画編集の書き出し(`engine::editor`)。進捗は`edit-progress`、中止は`cancel_conversion`。
+#[tauri::command]
+async fn editor_export(project: engine::editor::Project) -> Result<engine::editor::ExportResult, String> {
+    progress::clear_cancel();
+    tauri::async_runtime::spawn_blocking(move || engine::editor::export(&project)).await.map_err(|e| e.to_string())?
+}
+
+/// 動画編集の結果から音声だけを書き出す。
+#[tauri::command]
+async fn editor_export_audio(project: engine::editor::Project, audio: engine::editor::AudioOut) -> Result<engine::editor::ExportResult, String> {
+    progress::clear_cancel();
+    tauri::async_runtime::spawn_blocking(move || engine::editor::export_audio(&project, &audio)).await.map_err(|e| e.to_string())?
+}
+
+/// 指定した時刻の静止画を作る(全体を再生せずに切る位置を決めるため)。
+#[tauri::command]
+async fn editor_frames(path: String, times: Vec<f64>, width: u32) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || engine::editor::frames(&path, &times, width)).await.map_err(|e| e.to_string())?
+}
+
+/// いまのコマを画像として保存する。
+#[tauri::command]
+async fn editor_save_still(path: String, time: f64, output_path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || engine::editor::save_still(&path, time, &output_path)).await.map_err(|e| e.to_string())?
+}
+
+/// 停止中の映像を、書き出しと同じ色の1コマに置き換えるための短い動画。
+#[tauri::command]
+async fn editor_exact_frame(project: engine::editor::Project) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || engine::editor::exact_frame(&project)).await.map_err(|e| e.to_string())?
+}
+
+/// 直接再生できない形式を通して見るための、一区間だけの代わりの動画。
+#[tauri::command]
+async fn editor_proxy(path: String, from: f64, secs: f64) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || engine::editor::proxy(&path, from, secs)).await.map_err(|e| e.to_string())?
+}
+
+/// 音の波形の画像を作る。
+#[tauri::command]
+async fn editor_waveform(path: String) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || engine::editor::waveform(&path)).await.map_err(|e| e.to_string())?
+}
+
+/// カット位置やつなぎ目の前後だけの確認用動画を作る。
+#[tauri::command]
+async fn editor_preview(project: engine::editor::Project) -> Result<engine::editor::ExportResult, String> {
+    progress::clear_cancel();
+    tauri::async_runtime::spawn_blocking(move || engine::editor::preview(&project)).await.map_err(|e| e.to_string())?
+}
+
+/// 再圧縮なしのカット(`engine::lossless`)。
+#[tauri::command]
+async fn editor_export_lossless(project: engine::editor::Project, merge: bool) -> Result<engine::lossless::LosslessResult, String> {
+    progress::clear_cancel();
+    tauri::async_runtime::spawn_blocking(move || engine::lossless::export(&project, merge)).await.map_err(|e| e.to_string())?
+}
+
+/// 指定範囲の映像キーフレームの時刻(再圧縮なしのカットで開始できる位置)。
+#[tauri::command]
+async fn editor_keyframes(path: String, from: f64, to: f64) -> Result<Vec<f64>, String> {
+    tauri::async_runtime::spawn_blocking(move || engine::lossless::keyframes(&path, from, to)).await.map_err(|e| e.to_string())?
+}
+
+/// コマ単位でぴったり合わせるカット(境目だけ作り直す)。
+#[tauri::command]
+async fn editor_export_smart(project: engine::editor::Project, merge: bool) -> Result<engine::smartcut::SmartResult, String> {
+    progress::clear_cancel();
+    tauri::async_runtime::spawn_blocking(move || engine::smartcut::export(&project, merge)).await.map_err(|e| e.to_string())?
+}
+
+/// 書き出し前の予測(実際の開始・終了、作り直すコマ数、所要時間、方式の提案)。
+#[tauri::command]
+async fn editor_predict(project: engine::editor::Project, llm_url: String) -> Result<engine::smartcut::Prediction, String> {
+    progress::clear_cancel();
+    tauri::async_runtime::spawn_blocking(move || engine::smartcut::predict(&project, &llm_url)).await.map_err(|e| e.to_string())?
+}
+
 /// 実行中の長い処理(AI超解像など)を中止する。途中経過は残り、同じ設定でもう一度実行すると続きから再開する。
 #[tauri::command]
 fn cancel_conversion() {
@@ -610,6 +688,18 @@ pub fn run() {
             list_disc_items,
             prepare_disc_item_for_playback,
             convert_media,
+            editor_export,
+            editor_export_audio,
+            editor_frames,
+            editor_waveform,
+            editor_exact_frame,
+            editor_proxy,
+            editor_save_still,
+            editor_preview,
+            editor_export_lossless,
+            editor_keyframes,
+            editor_export_smart,
+            editor_predict,
             cancel_conversion,
             ai_hw_benchmark,
             ai_hw_status,
@@ -671,6 +761,18 @@ pub fn run() {
         list_disc_items,
         prepare_disc_item_for_playback,
         convert_media,
+        editor_export,
+        editor_export_audio,
+        editor_frames,
+        editor_waveform,
+        editor_exact_frame,
+        editor_proxy,
+        editor_save_still,
+        editor_preview,
+        editor_export_lossless,
+        editor_keyframes,
+        editor_export_smart,
+        editor_predict,
         cancel_conversion,
         ai_hw_benchmark,
         ai_hw_status,

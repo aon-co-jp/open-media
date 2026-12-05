@@ -1,0 +1,79 @@
+# 動画編集の試験(本物のffmpeg)をWindows / macOS / Linuxで行い、Windowsではインストーラーの
+# インストール→起動→書き出し→アンインストールも確かめる。リリースは作らない。
+name: editor-check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["src/editor*.js", "src-tauri/src/engine/editor.rs", "src-tauri/src/engine/lossless.rs", "src-tauri/src/engine/smartcut.rs", "installer/**", ".github/workflows/editor-check.yml", "scripts/ci-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev libasound2-dev patchelf ffmpeg xorriso
+      - name: macOS ffmpeg
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: sidecars (Windows / Linux)
+        if: runner.os != 'macOS'
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash scripts/fetch-ffmpeg-sidecars.sh
+      - name: sidecars (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          bash scripts/fetch-poppler-sidecars.sh
+          bash scripts/fetch-onnxruntime.sh
+      - uses: actions/checkout@v4
+        if: runner.os != 'macOS'
+        with:
+          repository: aon-co-jp/rs-FFmpeg
+          path: rs-FFmpeg-sibling
+      - uses: actions/checkout@v4
+        if: runner.os != 'macOS'
+        with:
+          repository: aon-co-jp/rs-xorriso
+          path: rs-xorriso-sibling
+      - name: build rs sidecars
+        if: runner.os != 'macOS'
+        shell: bash
+        env:
+          RS_FFMPEG_DIR: ${{ github.workspace }}/rs-FFmpeg-sibling
+          RS_XORRISO_DIR: ${{ github.workspace }}/rs-xorriso-sibling
+        run: bash scripts/build-rs-tribute-sidecars.sh
+      - name: editor tests with real ffmpeg
+        shell: bash
+        working-directory: src-tauri
+        run: |
+          if [ "$RUNNER_OS" != "macOS" ]; then export PATH="$PWD/binaries:$PATH"; fi
+          cargo test --lib -- --include-ignored --test-threads=1 editor:: lossless:: smartcut::
+      - name: build Windows installer
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          npm install
+          npm run tauri build -- --bundles nsis --config '{"bundle":{"createUpdaterArtifacts":false}}'
+      - name: install, use, uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci-installer-check.ps1
