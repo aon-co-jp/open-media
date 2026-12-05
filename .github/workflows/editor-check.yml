@@ -65,7 +65,16 @@ jobs:
         shell: bash
         working-directory: src-tauri
         run: |
-          if [ "$RUNNER_OS" != "macOS" ]; then export PATH="$PWD/binaries:$PATH"; fi
+          # アプリに同梱するのと同じffmpegで試す(ubuntu-22.04のaptの4.4は古く、配布物では使わない)。
+          if [ "$RUNNER_OS" != "macOS" ]; then
+            mkdir -p "$RUNNER_TEMP/tools"
+            for t in ffmpeg ffprobe; do
+              if [ "$RUNNER_OS" = "Windows" ]; then cp binaries/$t-x86_64-pc-windows-msvc.exe "$RUNNER_TEMP/tools/$t.exe"
+              else cp binaries/$t-x86_64-unknown-linux-gnu "$RUNNER_TEMP/tools/$t"; fi
+            done
+            export PATH="$(cd "$RUNNER_TEMP/tools" && pwd):$PATH"
+          fi
+          ffmpeg -version | head -1
           cargo test --lib -- --include-ignored --test-threads=1 editor:: lossless:: smartcut::
       - name: build Windows installer
         if: runner.os == 'Windows'

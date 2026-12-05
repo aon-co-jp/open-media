@@ -10,10 +10,18 @@ foreach ($f in "open-media.exe", "ffmpeg.exe", "ffprobe.exe", "uninstall.exe") {
     if (-not (Test-Path (Join-Path $dir $f))) { throw "missing after install: $f" }
 }
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = "--remote-debugging-port=9333"
+# CIは管理者権限で動くため、環境変数ではなくポリシーでもデバッグポートを指定する(使い捨てのCI環境だけ)。
+$policy = "HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+New-Item -Path $policy -Force | Out-Null
+New-ItemProperty -Path $policy -Name "open-media.exe" -Value "--remote-debugging-port=9333" -PropertyType String -Force | Out-Null
 $app = Start-Process (Join-Path $dir "open-media.exe") -PassThru
 try {
     node scripts/ci-editor-smoke.mjs (Join-Path $dir "ffmpeg.exe")
-    if ($LASTEXITCODE -ne 0) { throw "editor smoke test failed" }
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "app exited: $($app.HasExited)"
+        Get-Process open-media, msedgewebview2 -ErrorAction SilentlyContinue | Format-Table Name, Id | Out-String | Write-Host
+        throw "editor smoke test failed"
+    }
 } finally {
     Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
     Start-Sleep -Seconds 2
