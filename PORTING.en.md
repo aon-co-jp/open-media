@@ -149,3 +149,6 @@ New commands: `editor_exact_frame` (replaces the paused picture with a short cli
 ## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
 **日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。
 **English**: lopdf 0.47→0.48 (`Object::Real` is now f64; one test line changed). Verified on Windows: `cargo test` passes 159 tests (20 ignored).
+
+## 2026-12-05 Addendum: CI results
+`editor-check` (run 47489944589) passed on all three. The `editor::`, `lossless::` and `smartcut::` tests ran with real ffmpeg on Windows, macOS and ubuntu-22.04. On the Windows runner the NSIS installer was installed silently, the app started, an AVI was added, played and exported, and it was uninstalled. Unverified: the signed release build and auto-update, upgrading over an existing install on a user PC, UI operation on macOS / Linux, touch with a real finger.

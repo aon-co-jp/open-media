@@ -294,3 +294,6 @@ English: Features that use AI/LLMs follow the file above: short context, caps an
 
 ## 2026-12-05 追記: 色の自動補正・AVIの通し再生・各環境の確認
 追加の命令: `editor_exact_frame`(停止中の映像を書き出しと同じ処理の短い動画に置き換え)、`editor_proxy`(直接再生できない形式の10秒区間)。再生中の色は、ffmpegの`eq`と同じ計算のSVG行列2段(間に恒等の`feComponentTransfer`を挟む。無いと値の頭打ちが起きない)。書き出しの1コマとの画面上の平均差(0〜255): 720p 弱い補正 4.2→1.3、強い補正 10.6→2.6、SD 弱い 7.7→3.4、SD 強い 21.5→17.7(SDの強い補正は再生中の差が大きく、停止すれば一致)。色の指定が無いHD素材は、静止画と代わりの映像で709を指定。35秒のAVIを区切りをまたいで通し再生し(区切りで約0.5秒の遅れ)、マウス操作(開始・終了・区間・カット・コマ送り・コマ一覧・テロップ・全体再生)を確認。タッチはWindowsアプリへの模擬入力で確認(実機の指ではない)。Android実機(Android 15)はローカルビルドが起動直後に落ちたためスクリプトを修正(`WRY_ANDROID_*`の指定)、起動と案内表示を確認し、試験後にアンインストール。Android版はffmpeg未同梱で編集不可。`build.rs`は`../src`の変更で作り直すようにした。macOSとWindowsインストーラーは`.github/workflows/editor-check.yml`で確認。利用者PCの既存インストールには触っていない。未了: リリース、SDを拡大して書き出すと色の規格の扱いで見え方が変わる可能性(未調査)、`engine/ai_playback.rs`の旧REST。
+
+## 2026-12-05 追記: CIでの確認結果
+`editor-check`(実行 47489944589)が3つとも成功。`editor::`・`lossless::`・`smartcut::` を本物のffmpegで Windows・macOS・ubuntu-22.04 実行。Windows ランナーでは NSIS インストーラーを黙ってインストール→起動→AVIを追加して通し再生と書き出し→アンインストールまで成功。未確認: 署名付きの配布版と自動更新、利用者PCでの既存版からの上書き、macOS / Linux の画面操作、実機の指でのタッチ。
