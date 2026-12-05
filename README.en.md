@@ -62,6 +62,17 @@ Latest release: <https://github.com/aon-co-jp/open-media/releases/latest>
 - **Video + separate audio combos** (for example an MP4 movie with DSD audio). The audio is the master clock and the video follows it; combos can be saved as `.obar.json`.
 - **MQA**: detection only. It is never decoded (use mode A to pass it through to an MQA DAC).
 
+### Video editor — the "Edit" tab (unreleased; ships with the next version)
+- Arrange videos: trim, split, reorder, duplicate, change speed (0.25x to 4x) and volume, rotate, mirror, adjust brightness, contrast and saturation, and export one MP4 / MKV / MOV (H.264 / AAC).
+- Crossfade, fade in/out, titles (Japanese included) and background music, with progress and cancel. Source files are never modified.
+- **Edit without playing everything**: pick cut points with thumbnails, an audio waveform, a position slider, frame steps or typed times; cut out a section and undo. Play only the first 3 s, the last 3 s or the join with the next clip. Formats the screen cannot play directly (AVI and so on) show still frames when paused and play through light 10-second stand-in clips (the whole file is never converted; playback may pause briefly between them).
+- **Edit with mouse and numbers while watching video or stills**: drag the blue timeline handles for start and end, drag across to mark a cut, step frames with the wheel or arrow keys. Surrounding frames are shown as stills and can be saved. Rotation, mirroring and colors show immediately on the picture (when paused, the picture is replaced after about a second by a frame made with the export pipeline; colors during playback are a computed approximation); drag titles on the video or type position, size and times. "Watch the edit" plays the result through the cuts.
+- **Frame-exact cut** (default): cuts on exactly the first and last frames you chose. Only edges that miss keyframes are re-created in H.264 (not strictly lossless there); the rest is copied. Audio is copied, accurate to about 0.02 s. H.264 constant-frame-rate video only. Before exporting you can see the cut positions, frames to re-encode, an estimated time (CPU checked with open-cpu, timed by a short test encode) and a suggested method (aruaru-llm, or a rule without it). Positions are computed; the LLM's answer never changes them.
+- **Lossless cut** (the same idea as LosslessCut, our own code): cut quickly without changing quality, saving pieces separately or joined. The start moves back to the previous keyframe and the end may stop a few frames early (actual positions are shown). On synthetic MP4 / MOV / MKV / TS material the extracted video and audio packets matched the source. TS and MPEG cannot be joined. Effects such as speed cannot be combined with it.
+- **Extract the audio only**: MP3 / WAV / FLAC / ALAC / AAC / Opus. Hi-res: WAV (up to 384 kHz, 32-bit), FLAC (up to 384 kHz, 24-bit), ALAC (up to 192 kHz, 24-bit). MP3 stops at 48 kHz. Output is stereo. A rate higher than the source adds no information.
+- Limits: no picture-in-picture or still images. The upper preview shows the source. Up to 60 clips and 30 titles.
+- Verified: on Windows by operating the real app through to export (2026-12-04). Linux, macOS and Android are unverified.
+
 ## Status and known limitations (honest disclosure)
 
 - **Audio-CD playback is verified on real hardware** (Windows: track read → exclusive mode + upsampling 44.1→352.8 kHz + 32-bit, zero underruns). **Real DVD / Blu-ray discs are not verified yet** (the conversion step was checked with synthetic data).
