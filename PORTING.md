@@ -307,3 +307,6 @@ npm run tauri build -- --bundles nsis                # インストーラーを�
 **日本語**: 今後の Windows の配布は `.exe`(NSIS)だけです(`.msi` は作りません)。旧 MSI 版は NSIS インストーラーが検出して置き換える想定ですが、実機の試験は未実施です。次のタグから有効です。
 
 **English**: From the next tag Windows ships `.exe` (NSIS) only, no `.msi`. The NSIS installer is expected to detect and replace an old MSI install; this has not been tested on a machine.
+
+## 2026-12-05 追記: CIでの確認結果
+`editor-check`(実行 47489944589)が3つとも成功。`editor::`・`lossless::`・`smartcut::` を本物のffmpegで Windows・macOS・ubuntu-22.04 実行。Windows ランナーでは NSIS インストーラーを黙ってインストール→起動→AVIを追加して通し再生と書き出し→アンインストールまで成功。未確認: 署名付きの配布版と自動更新、利用者PCでの既存版からの上書き、macOS / Linux の画面操作、実機の指でのタッチ。
