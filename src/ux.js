@@ -11,8 +11,10 @@ const TABS = [
   { id: "play", ja: "再生", en: "Play" },
   { id: "convert", ja: "変換", en: "Convert" },
   { id: "burn", ja: "書き込み", en: "Burn" },
+  { id: "edit", ja: "編集", en: "Edit" },
 ];
 function tabsOf(section) {
+  if (section.id === "editor-section") return ["edit"];
   if (section.querySelector("#run-btn")) return ["convert", "burn"];
   const h = section.querySelector("h2");
   const n = h ? parseFloat(h.textContent) : NaN;
@@ -120,7 +122,9 @@ function setupDrop() {
     const paths = ((e.payload && e.payload.paths) || []).filter((p) => MEDIA_RE.test(p) || /\.iso$/i.test(p));
     if (!paths.length) return;
     const tab = store.get("tab") || "play";
-    if (tab === "play") {
+    if (tab === "edit") {
+      window.openMediaEditor?.add(paths); // 編集タブ: クリップへ追加
+    } else if (tab === "play") {
       window.openMedia.play(paths[0]); // 再生タブ: 最初の1つを再生(同時再生はしない)
     } else {
       window.openMedia.addSources(paths); // 変換・書き込みタブ: ソースへ追加

@@ -20,6 +20,8 @@ pub mod convert;
 pub mod cpu_sr;
 pub mod cpu;
 pub mod dsd;
+pub mod editor;
+pub mod lossless;
 pub mod fit_predict;
 pub mod hw_bench;
 pub mod iso;
@@ -28,6 +30,7 @@ pub mod pdf;
 pub mod plugins;
 pub mod probe;
 pub mod sidecar;
+pub mod smartcut;
 pub mod sr_pool;
 #[cfg(windows)]
 pub mod windows_imapi;
