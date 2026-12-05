@@ -225,3 +225,9 @@ ffmpeg / ffprobe / xorriso は同梱(CI)またはPATH上のものを使います
 ## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
 **日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。
 **English**: lopdf 0.47→0.48 (`Object::Real` is now f64; one test line changed). Verified on Windows: `cargo test` passes 159 tests (20 ignored).
+
+## 2026-12-05 Windows インストーラー / Windows installer
+
+**日本語**: 今後の Windows の配布は `.exe`(NSIS)だけです(`.msi` は作りません)。旧 MSI 版は NSIS インストーラーが検出して置き換える想定ですが、実機の試験は未実施です。次のタグから有効です。
+
+**English**: From the next tag Windows ships `.exe` (NSIS) only, no `.msi`. The NSIS installer is expected to detect and replace an old MSI install; this has not been tested on a machine.
