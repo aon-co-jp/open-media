@@ -40,6 +40,10 @@ player (open-bar). make-disk is frozen at its final release; development continu
   - `bar_player.rs` (open-bar playback engine) / `bridge.rs` (system-audio bridge, Windows) / `disc_player.rs` (disc items, conversion for playback)
   - `autoplay.rs` (Windows AutoPlay registration) / `assoc.rs` (file associations) / `cdda.rs` (audio CD) / `burn.rs`, `iso.rs` (burning)
   - `convert.rs` etc. (conversion and AI features; see the legacy docs)
+  - UI: `src/editor.js` (state and actions) and `src/editor-visual.js` (timeline, on-video preview, title drawing; **preview and export share the title drawing function**)
+  - `smartcut.rs` (frame-exact cut and prediction: re-encode edges only and join with the copied part; join video and audio separately, or seam timestamps break. The real-ffmpeg test compares every frame by pixels)
+  - `lossless.rs` (lossless cut. It checks that the output starts at the intended keyframe; keep that check, because ffmpeg seeking in MKV can land one keyframe early)
+  - `editor.rs` (video editor export; UI in `src/editor.js`; titles are rendered to transparent PNGs in the UI and overlaid. End-to-end test: `cargo test --lib editor:: -- --include-ignored`, needs ffmpeg/ffprobe)
 - `src-tauri/capabilities/` — `default.json` (common) / `desktop.json` (**updater permissions, desktop only**)
 - `src-tauri/gen/android/` — Android project (the package name stays `jp.co.aon.make_disk` for compatibility)
 - `installer/installer.nsi` — Windows installer template (default install dir `%LOCALAPPDATA%\open-easy-web\open-media`)
@@ -124,3 +128,6 @@ Repositories to resume: `F:\open-media` (aon-co-jp/open-media) and `F:\runo` (me
 ## 2026-12-04 依存の更新(version-control 通知)/ Dependency updates
 **日本語**: lopdf 0.47→0.48(`Object::Real` が f64 になったため試験の1か所を修正)。実測(Windows): `cargo test` 159件成功(20件は対象外)。
 **English**: lopdf 0.47→0.48 (`Object::Real` is now f64; one test line changed). Verified on Windows: `cargo test` passes 159 tests (20 ignored).
+
+## 2026-12-05 Addendum: automatic colour correction, full playback for AVI, platform checks
+New commands: `editor_exact_frame` (replaces the paused picture with a short clip made by the export pipeline) and `editor_proxy` (a 10-second stand-in for formats that cannot play directly). Playback colour uses two SVG matrices equal to ffmpeg's `eq` (with an identity `feComponentTransfer` between them; without it values are not clipped). Mean on-screen difference (0-255) against the exported frame: 720p mild 4.2→1.3, strong 10.6→2.6; SD mild 7.7→3.4, strong 21.5→17.7 (strong settings on SD still differ during playback and match when paused). HD sources without colour tags are treated as BT.709 for stills and stand-in clips. A 35-second AVI played through the chunk boundaries (about 0.5 s lag at a boundary) and mouse editing was checked. Touch was checked with emulated touch input in the Windows app, not with a finger. On a real Android 15 phone the local build crashed at launch; the script was fixed (`WRY_ANDROID_*`), launch and the notice were checked, and the test app was uninstalled. Android has no bundled ffmpeg, so editing is unavailable there. `build.rs` now rebuilds when `../src` changes. macOS and the Windows installer are checked by `.github/workflows/editor-check.yml`; the existing install on the owner's PC was not touched. Open: release; upscaling SD on export may change how colours look (not investigated); the old REST call in `engine/ai_playback.rs`.
